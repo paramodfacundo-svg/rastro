@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="es-AR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'unsafe-inline';style-src 'unsafe-inline';img-src 'self' blob: data: https://raw.githubusercontent.com;connect-src https://api.github.com;form-action 'none';base-uri 'none'">
+<title>Panel de Rastro</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0a08;--up:#17140f;--ink:#f6efe0;--dim:#bfb39b;--gold:#dcb468;--line:#3a3122}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0 auto;max-width:720px;padding:20px 16px 90px;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,sans-serif}
+h1{font-size:28px;margin:0 0 6px}h2{font-size:24px;margin:0 0 16px}p{margin:0 0 14px}a{color:var(--gold)}
+.dim{color:var(--dim);font-size:15px}
+button,input,select,textarea{font:inherit;color:var(--ink);border:1px solid var(--line);border-radius:10px;min-height:48px;padding:10px 14px;background:var(--up)}
+input:not([type=checkbox]),select,textarea{width:100%}textarea{min-height:120px}
+button{cursor:pointer;font-weight:600}.gold{background:var(--gold);color:#17110a;border-color:var(--gold)}.wide{width:100%}
+button:disabled{opacity:.5}:focus-visible{outline:3px solid #2fb3b0;outline-offset:2px}
+label{display:block;margin-bottom:14px}label>span{display:block;margin-bottom:5px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.chk{display:flex;flex-wrap:wrap;gap:4px 18px;border:0;padding:0;margin:0 0 14px}.chk label{display:flex;align-items:center;gap:8px;min-height:44px;margin:0}
+input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--gold)}
+#list{list-style:none;padding:0;margin:16px 0}#list button{display:flex;gap:14px;align-items:center;text-align:left;width:100%;margin-bottom:8px;font-weight:400}
+#list img{width:60px;height:60px;object-fit:cover;border-radius:6px;background:#000;flex:none}#list b{display:block}
+#prev{display:block;width:180px;height:180px;object-fit:contain;background:#000;border-radius:10px;border:1px solid var(--line);margin-bottom:10px}
+#msg{position:fixed;left:16px;right:16px;bottom:16px;max-width:688px;margin:auto;padding:14px 18px;border-radius:10px;background:#0d4b4d;z-index:3}#msg.bad{background:#7d2418}
+.row{display:flex;gap:10px;margin-bottom:14px}.row>*{flex:1}
+</style></head><body>
+<main>
+<section id="login"><h1>Panel de Rastro</h1><p>Pegá tu clave para cargar y editar perfumes.</p>
+<form id="lf"><label><span>Clave</span><input id="key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required></label><button class="gold wide">Entrar</button></form>
+<p class="dim" style="margin-top:14px">Queda guardada solo en este celular. No se la pases a nadie: con ella se puede cambiar la página.</p></section>
+<section id="home" hidden><h1>Tus perfumes</h1><p class="dim"><span id="n"></span> · <a href="./">Ver la página</a></p>
+<button id="new" class="gold wide">Agregar perfume</button>
+<label style="margin:16px 0 0"><span>Buscar</span><input id="q" type="search"></label><ul id="list"></ul>
+<button id="out" class="wide">Salir y borrar la clave de este celular</button></section>
+<section id="edit" hidden><h2 id="et"></h2><form id="ef">
+<img id="prev" alt="Foto del perfume"><label><span>Foto</span><input id="foto" type="file" accept="image/*"></label>
+<label><span>Nombre</span><input id="nombre" required maxlength="80"></label>
+<label><span>Marca</span><input id="marca" list="marcas" required maxlength="50"></label><datalist id="marcas"></datalist>
+<label><span>Precio (vacío muestra “Consultar precio”)</span><input id="precio" placeholder="$85.000" maxlength="30"></label>
+<div class="two"><label><span>Para</span><select id="genero"><option>Hombre<option>Mujer<option>Unisex</select></label><label><span>Mililitros</span><input id="ml" type="number" inputmode="numeric" min="1" max="1000"></label></div>
+<label><span>Tipo</span><select id="conc"><option value="">Sin indicar<option>EDP<option>EDT<option>Parfum<option>Extrait</select></label>
+<fieldset class="chk" id="aromas"><legend style="margin-bottom:5px">Aromas</legend></fieldset>
+<label><span>Descripción</span><textarea id="desc" maxlength="900"></textarea></label>
+<div class="chk"><label><input id="oculto" type="checkbox">Ocultar de la página</label></div>
+<div class="row"><button type="button" id="back">Volver</button><button class="gold" id="save">Guardar</button></div>
+<button type="button" id="del" class="wide">Borrar perfume</button></form></section>
+</main><div id="msg" role="status" hidden></div>
+<script>{
+const REPO="paramodfacundo-svg/rastro",API="https://api.github.com/repos/"+REPO,AROMAS=["Dulce","Fresco","Frutal","Especiado","Floral","Amaderado"];
+const $=i=>document.getElementById(i),norm=s=>String(s).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
+let key="",L=[],sha="",cur=null,photo=null,busy=false,armed=false,tm;
+try{key=localStorage.rastroClave||""}catch{}
+const say=(t,bad)=>{clearTimeout(tm);$("msg").textContent=t;$("msg").className=bad?"bad":"";$("msg").hidden=!t;if(t&&!bad)tm=setTimeout(()=>$("msg").hidden=true,8000)};
+const show=id=>{for(const s of["login","home","edit"])$(s).hidden=s!==id;scrollTo(0,0)};
+async function api(path,body,method,raw){
+ let r;try{r=await fetch(API+path,{method:method||(body?"POST":"GET"),cache:"no-store",headers:{Authorization:"Bearer "+key,Accept:raw?"application/vnd.github.raw+json":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"},body:body&&JSON.stringify(body)})}
+ catch{throw Error("No hay conexión. Probá de nuevo.")}
+ if(r.ok)return raw?r.text():r.json();
+ const e=Error(r.status===401?"La clave no es válida o venció.":r.status===403||r.status===404?"La clave no tiene permiso para hacer esto.":"No se pudo completar (error "+r.status+"). Probá de nuevo.");e.status=r.status;throw e}
+async function load(){
+ sha=(await api("/git/ref/heads/main")).object.sha;
+ const t=await api("/contents/catalogo.js?ref="+sha,null,"GET",true),b=t.slice(t.indexOf("PERFUMES=")+9);
+ L=JSON.parse(b.slice(0,b.lastIndexOf("]")+1))}
+const file=()=>"// Catálogo de Rastro. Se edita desde panel.html.\nconst PERFUMES=[\n"+L.map(p=>JSON.stringify(p)).join(",\n")+"\n];\n";
+// Cada cambio se aplica sobre la última versión, así no pisa otros cambios.
+async function commit(change,text,img){
+ const blob=img&&(await api("/git/blobs",{content:img.data,encoding:"base64"})).sha;
+ for(let k=0;;k++){
+  await load();change();
+  const base=(await api("/git/commits/"+sha)).tree.sha,tree=[{path:"catalogo.js",mode:"100644",type:"blob",content:file()}];
+  if(blob)tree.push({path:img.path,mode:"100644",type:"blob",sha:blob});
+  const t=await api("/git/trees",{base_tree:base,tree}),c=await api("/git/commits",{message:text,tree:t.sha,parents:[sha]});
+  try{await api("/git/refs/heads/main",{sha:c.sha,force:false},"PATCH");sha=c.sha;return}catch(e){if(![409,422].includes(e.status)||k>1)throw e}}}
+const src=p=>p.foto?`https://raw.githubusercontent.com/${REPO}/${sha}/${p.foto}`:"";
+function draw(){
+ const w=norm($("q").value);$("n").textContent=L.length+(L.length===1?" perfume":" perfumes");
+ $("list").replaceChildren(...L.filter(p=>norm(p.marca+" "+p.nombre).includes(w)).map(p=>{
+  const li=document.createElement("li"),b=document.createElement("button"),i=new Image(),d=document.createElement("span"),n=document.createElement("b"),s=document.createElement("span");
+  i.loading="lazy";i.alt="";i.src=src(p);n.textContent=p.nombre;s.className="dim";s.textContent=[p.marca,p.precio||"Sin precio",p.oculto&&"Oculto"].filter(Boolean).join(" · ");
+  d.append(n,s);b.append(i,d);b.onclick=()=>open_(p);li.append(b);return li}));
+ $("marcas").replaceChildren(...[...new Set(L.map(p=>p.marca))].map(m=>new Option("",m)))}
+function open_(p){
+ cur=p;photo=null;armed=false;$("ef").reset();$("et").textContent=p?"Editar perfume":"Agregar perfume";$("del").hidden=!p;$("del").textContent="Borrar perfume";
+ for(const k of["nombre","marca","precio","ml","conc","desc"])$(k).value=p?.[k]??"";
+ $("genero").value=p?.genero||"Unisex";$("oculto").checked=!!p?.oculto;
+ for(const a of AROMAS)$("a-"+a).checked=!!p?.aromas?.includes(a);
+ $("prev").hidden=!p?.foto;if(p?.foto)$("prev").src=src(p);say("");show("edit")}
+async function run(btn,label,fn){
+ if(busy)return;busy=true;const t=btn.textContent;btn.disabled=true;btn.textContent=label;
+ try{await fn()}catch(e){say(e.message||"Algo falló. Probá de nuevo.",true);if(e.status===401){forget();show("login")}}
+ finally{busy=false;btn.disabled=false;if(btn.textContent===label)btn.textContent=t}}
+const forget=()=>{key="";try{localStorage.removeItem("rastroClave")}catch{}};
+for(const a of AROMAS){const l=document.createElement("label"),i=document.createElement("input");i.type="checkbox";i.id="a-"+a;l.append(i,a);$("aromas").append(l)}
+$("lf").onsubmit=e=>{e.preventDefault();run(e.submitter||$("lf").querySelector("button"),"Entrando…",async()=>{key=$("key").value.trim();await load();try{localStorage.rastroClave=key}catch{}$("key").value="";say("");draw();show("home")})};
+$("q").oninput=draw;$("new").onclick=()=>open_(null);$("back").onclick=()=>{if(!busy){say("");show("home")}};
+$("out").onclick=()=>{forget();L=[];show("login")};
+$("foto").onchange=async()=>{const f=$("foto").files[0];photo=null;if(!f)return;const u=URL.createObjectURL(f);
+ try{const i=new Image();i.src=u;await i.decode();const S=800,k=Math.min(S/i.naturalWidth,S/i.naturalHeight),c=document.createElement("canvas"),x=c.getContext("2d");c.width=c.height=S;x.fillStyle="#000";x.fillRect(0,0,S,S);
+  const w=i.naturalWidth*k,h=i.naturalHeight*k;x.drawImage(i,(S-w)/2,(S-h)/2,w,h);photo=c.toDataURL("image/jpeg",.85);$("prev").src=photo;$("prev").hidden=false}
+ catch{$("foto").value="";say("No pude leer esa foto. Probá con otra o con una captura.",true)}finally{URL.revokeObjectURL(u)}};
+$("ef").onsubmit=e=>{e.preventDefault();run($("save"),"Guardando…",async()=>{
+ const id=cur?.id||Date.now().toString(36),v=i=>$(i).value.trim(),p={id,nombre:v("nombre"),marca:v("marca"),ml:v("ml")?+v("ml"):"",conc:$("conc").value,genero:$("genero").value,aromas:AROMAS.filter(a=>$("a-"+a).checked),precio:v("precio"),foto:cur?.foto||"",desc:v("desc")};
+ if($("oculto").checked)p.oculto=true;
+ if(/^\d+$/.test(p.precio))p.precio="$"+Number(p.precio).toLocaleString("es-AR");
+ if(!p.nombre||!p.marca)throw Error("Completá el nombre y la marca.");
+ if(!photo&&!p.foto)throw Error("Falta la foto.");
+ const img=photo&&{path:`fotos/${id}-${Date.now().toString(36)}.jpg`,data:photo.split(",")[1]};if(img)p.foto=img.path;
+ const isNew=!cur;
+ await commit(()=>{if(L.some(q=>q.id!==id&&norm(q.marca+" "+q.nombre)===norm(p.marca+" "+p.nombre)))throw Error("Ese perfume ya está cargado.");
+  const i=L.findIndex(q=>q.id===id);if(i>=0)L[i]=p;else if(isNew)L.unshift(p);else throw Error("Ese perfume ya no existe.")},(isNew?"Agrega ":"Edita ")+p.nombre,img);
+ draw();show("home");say("Guardado. En unos minutos se ve en la página.")})};
+$("del").onclick=()=>{if(!armed){armed=true;$("del").textContent="Tocá otra vez para borrarlo";return}
+ run($("del"),"Borrando…",async()=>{const id=cur.id,n=cur.nombre;await commit(()=>{L=L.filter(q=>q.id!==id)},"Borra "+n);draw();show("home");say("Borrado. En unos minutos deja de verse en la página.")})};
+if(key)load().then(()=>{draw();show("home")}).catch(e=>{if(e.status===401)forget();say(e.message,true)});
+}</script></body></html>
