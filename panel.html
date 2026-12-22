@@ -48,7 +48,8 @@ input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--gold
 <button type="button" id="del" class="wide">Borrar perfume</button></form></section>
 </main><div id="msg" role="status" hidden></div>
 <script>{
-const REPO="paramodfacundo-svg/rastro",API="https://api.github.com/repos/"+REPO,AROMAS=["Dulce","Fresco","Frutal","Especiado","Floral","Amaderado"];
+// Cuenta y repositorio salen de la dirección: cuenta.github.io/repositorio/
+const REPO=location.hostname.split(".")[0]+"/"+(location.pathname.split("/").length>2?location.pathname.split("/")[1]:location.hostname),API="https://api.github.com/repos/"+REPO,AROMAS=["Dulce","Fresco","Frutal","Especiado","Floral","Amaderado"];
 const $=i=>document.getElementById(i),norm=s=>String(s).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
 let key="",L=[],sha="",cur=null,photo=null,busy=false,armed=false,tm;
 try{key=localStorage.rastroClave||""}catch{}
