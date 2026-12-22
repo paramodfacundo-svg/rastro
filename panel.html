@@ -31,6 +31,7 @@ input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--gold
 <section id="home" hidden><h1>Tus perfumes</h1><p class="dim"><span id="n"></span> · <a href="./">Ver la página</a></p>
 <button id="new" class="gold wide">Agregar perfume</button>
 <label style="margin:16px 0 0"><span>Buscar</span><input id="q" type="search"></label><ul id="list"></ul>
+<button id="share" class="wide" style="margin-bottom:10px">Copiar link de acceso</button><p class="dim">Ese link entra directo al panel, sin escribir la clave. Mandalo solo por privado.</p>
 <button id="out" class="wide">Salir y borrar la clave de este celular</button></section>
 <section id="edit" hidden><h2 id="et"></h2><form id="ef">
 <img id="prev" alt="Foto del perfume"><label><span>Foto</span><input id="foto" type="file" accept="image/*"></label>
@@ -50,6 +51,8 @@ const REPO="paramodfacundo-svg/rastro",API="https://api.github.com/repos/"+REPO,
 const $=i=>document.getElementById(i),norm=s=>String(s).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
 let key="",L=[],sha="",cur=null,photo=null,busy=false,armed=false,tm;
 try{key=localStorage.rastroClave||""}catch{}
+const old=key,viaLink=location.hash.startsWith("#entrar-");
+if(viaLink){key=decodeURIComponent(location.hash.slice(8));history.replaceState(null,"",location.pathname)}
 const say=(t,bad)=>{clearTimeout(tm);$("msg").textContent=t;$("msg").className=bad?"bad":"";$("msg").hidden=!t;if(t&&!bad)tm=setTimeout(()=>$("msg").hidden=true,8000)};
 const show=id=>{for(const s of["login","home","edit"])$(s).hidden=s!==id;scrollTo(0,0)};
 async function api(path,body,method,raw){
@@ -111,5 +114,8 @@ $("ef").onsubmit=e=>{e.preventDefault();run($("save"),"Guardando…",async()=>{
  draw();show("home");say("Guardado. En unos minutos se ve en la página.")})};
 $("del").onclick=()=>{if(!armed){armed=true;$("del").textContent="Tocá otra vez para borrarlo";return}
  run($("del"),"Borrando…",async()=>{const id=cur.id,n=cur.nombre;await commit(()=>{L=L.filter(q=>q.id!==id)},"Borra "+n);draw();show("home");say("Borrado. En unos minutos deja de verse en la página.")})};
-if(key)load().then(()=>{draw();show("home")}).catch(e=>{if(e.status===401)forget();say(e.message,true)});
+$("share").onclick=async()=>{const u=location.origin+location.pathname+"#entrar-"+encodeURIComponent(key);
+ try{await navigator.clipboard.writeText(u);say("Link copiado. Pegalo en un mensaje privado.")}catch{say("No se pudo copiar el link. Probá desde Safari o Chrome.",true)}};
+addEventListener("hashchange",()=>{if(location.hash.startsWith("#entrar-"))location.reload()});
+if(key)load().then(()=>{if(viaLink)try{localStorage.rastroClave=key}catch{}draw();show("home")}).catch(e=>{if(e.status===401){if(viaLink)key=old;else forget()}say(viaLink&&e.status===401?"Este link ya no sirve. Pedí uno nuevo.":e.message,true)});
 }</script></body></html>
