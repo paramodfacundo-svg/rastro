@@ -40,7 +40,7 @@ input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--gold
 <label><span>Nombre</span><input id="nombre" required maxlength="80"></label>
 <label><span>Marca</span><input id="marca" list="marcas" required maxlength="50"></label><datalist id="marcas"></datalist>
 <label><span>Precio (vacío muestra “Consultar precio”)</span><input id="precio" placeholder="$85.000" maxlength="30"></label>
-<div class="two"><label><span>Para</span><select id="genero"><option>Hombre<option>Mujer<option>Unisex</select></label><label><span>Mililitros</span><input id="ml" type="number" inputmode="numeric" min="1" max="1000"></label></div>
+<div class="two"><label><span>Para</span><select id="genero"><option value="">Sin indicar<option>Hombre<option>Mujer<option>Unisex</select></label><label><span>Mililitros</span><input id="ml" type="number" inputmode="numeric" min="1" max="1000"></label></div>
 <label><span>Tipo</span><select id="conc"><option value="">Sin indicar<option>EDP<option>EDT<option>Parfum<option>Extrait</select></label>
 <fieldset class="chk" id="aromas"><legend style="margin-bottom:5px">Aromas</legend></fieldset>
 <label><span>Descripción</span><textarea id="desc" maxlength="900"></textarea></label>
@@ -99,13 +99,13 @@ function draw(){
  const w=norm($("q").value);$("n").textContent=L.length+(L.length===1?" perfume":" perfumes");
  $("list").replaceChildren(...L.filter(p=>norm(p.marca+" "+p.nombre).includes(w)).map(p=>{
   const li=document.createElement("li"),b=document.createElement("button"),i=new Image(),d=document.createElement("span"),n=document.createElement("b"),s=document.createElement("span");
-  i.loading="lazy";i.alt="";i.src=src(p);n.textContent=p.nombre;s.className="dim";s.textContent=[p.marca,p.precio||"Sin precio",p.oculto&&"Oculto"].filter(Boolean).join(" · ");
+  i.loading="lazy";i.alt="";if(p.foto)i.src=src(p);n.textContent=p.nombre;s.className="dim";s.textContent=[p.marca,p.precio||"Sin precio",!p.foto&&"Sin foto",p.oculto&&"Oculto"].filter(Boolean).join(" · ");
   d.append(n,s);b.append(i,d);b.onclick=()=>open_(p);li.append(b);return li}));
  $("marcas").replaceChildren(...[...new Set(L.map(p=>p.marca))].map(m=>new Option("",m)))}
 function open_(p){
  cur=p;photo=null;armed=false;$("ef").reset();$("et").textContent=p?"Editar perfume":"Agregar perfume";$("del").hidden=!p;$("del").textContent="Borrar perfume";
  for(const k of["nombre","marca","precio","ml","conc","desc"])$(k).value=p?.[k]??"";
- $("genero").value=p?.genero||"Unisex";$("oculto").checked=!!p?.oculto;
+ $("genero").value=p?.genero||"";$("oculto").checked=!!p?.oculto;
  for(const a of AROMAS)$("a-"+a).checked=!!p?.aromas?.includes(a);
  $("prev").hidden=!p?.foto;if(p?.foto)$("prev").src=src(p);say("");show("edit")}
 async function run(btn,label,fn){
@@ -132,7 +132,6 @@ $("ef").onsubmit=e=>{e.preventDefault();run($("save"),"Guardando…",async()=>{
  if($("oculto").checked)p.oculto=true;
  if(/^\d+$/.test(p.precio))p.precio="$"+Number(p.precio).toLocaleString("es-AR");
  if(!p.nombre||!p.marca)throw Error("Completá el nombre y la marca.");
- if(!photo&&!p.foto)throw Error("Falta la foto.");
  const img=photo&&{path:`fotos/${id}-${Date.now().toString(36)}.jpg`,data:photo.split(",")[1]};if(img)p.foto=img.path;
  const isNew=!cur;
  await commit(()=>{if(L.some(q=>q.id!==id&&norm(q.marca+" "+q.nombre)===norm(p.marca+" "+p.nombre)))throw Error("Ese perfume ya está cargado.");

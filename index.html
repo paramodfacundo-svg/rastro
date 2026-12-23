@@ -41,6 +41,7 @@ nav{display:flex;gap:4px}nav a{text-decoration:none;padding:10px}nav a:hover{col
 article{display:flex;flex-direction:column;gap:6px}
 article img{width:100%;height:auto;aspect-ratio:1;object-fit:cover;display:block;background:#000;border:1px solid var(--line);border-radius:6px;margin-bottom:10px}
 article p{color:var(--dim);font-size:16px}article button{margin-top:auto;align-self:start}article details{border:0;margin-bottom:8px}article summary{font-size:16px;padding:10px 0}article details p{padding:0 0 8px}
+.nofoto{aspect-ratio:1;display:grid;place-items:center;background:#000;border:1px solid var(--line);border-radius:6px;margin-bottom:10px;color:var(--gold);font:500 clamp(72px,9vw,120px)/1 "Bodoni Moda",Didot,serif}
 .pick{display:flex;align-items:center;gap:12px;margin-top:4px}select{font:inherit;min-height:46px;border-radius:99px;padding:0 18px;background:var(--up);color:var(--ink);border:1px solid var(--line)}
 .small{font-size:15px;color:var(--dim)}
 .sea{background:#0d4b4d}.sea p{color:#d3ebe8}
@@ -134,7 +135,7 @@ function draw(){
  for(const k in opts)$(k).innerHTML=opts[k].map(o=>`<button id="${k}-${norm(o)}" data-k="${k}" data-v="${o}" aria-pressed="${S[k]===o}">${o==="Todos"&&k==="aroma"?"Todos los aromas":o}</button>`).join("");
  const w=norm(S.q).split(/\s+/).filter(Boolean),L=P.map((p,i)=>[p,i]).filter(([p,i])=>(S.genero==="Todos"||p.genero===S.genero)&&(S.marca==="Todas"||p.marca===S.marca)&&(S.aroma==="Todos"||p.aromas.includes(S.aroma))&&w.every(x=>text[i].includes(x)));
  const V=S.all?L:L.slice(0,24);
- $("list").innerHTML=V.map(([p,i])=>`<article><img src="${esc(p.foto)}" alt="Frasco de ${esc(key(p))}" loading="lazy" width="560" height="560"><h3>${esc(p.nombre)}</h3><span>${esc(p.marca)}</span><p>${esc([p.genero,p.ml&&p.ml+" ml",p.conc].filter(Boolean).join(" · "))}</p><span style="color:var(--gold)">${esc(p.precio||"Consultar precio")}</span><details><summary>Descripción</summary><p>${esc(p.desc)}</p></details><button id="add${i}" data-add="${i}" aria-label="Sumar ${esc(key(p))} al pedido">${cart[key(p)]?`En el pedido (${cart[key(p)]})`:"Sumar"}</button></article>`).join("");
+ $("list").innerHTML=V.map(([p,i])=>`<article>${p.foto?`<img src="${esc(p.foto)}" alt="Frasco de ${esc(key(p))}" loading="lazy" width="560" height="560">`:`<div class="nofoto" aria-hidden="true">R</div>`}<h3>${esc(p.nombre)}</h3><span>${esc(p.marca)}</span><p>${esc([p.genero,p.ml&&p.ml+" ml",p.conc].filter(Boolean).join(" · "))}</p><span style="color:var(--gold)">${esc(p.precio||"Consultar precio")}</span>${p.desc?`<details><summary>Descripción</summary><p>${esc(p.desc)}</p></details>`:""}<button id="add${i}" data-add="${i}" aria-label="Sumar ${esc(key(p))} al pedido">${cart[key(p)]?`En el pedido (${cart[key(p)]})`:"Sumar"}</button></article>`).join("");
  $("count").textContent=L.length===1?"1 perfume":L.length+" perfumes";$("more").hidden=V.length===L.length;$("more").style.display=V.length===L.length?"none":"";$("more").textContent=`Ver los ${L.length} perfumes`;
  $("none").hidden=L.length>0}
 function sum(){
